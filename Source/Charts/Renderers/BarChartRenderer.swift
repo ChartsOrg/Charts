@@ -732,21 +732,19 @@ open class BarChartRenderer: BarLineScatterCandleBubbleRenderer
                 context.setFillColor(set.highlightColor.cgColor)
                 context.setAlpha(set.highlightAlpha)
                 
-                let isStack = high.stackIndex >= 0 && e.isStacked
-                
                 let y1: Double
                 let y2: Double
                 
-                if isStack
+                if e.isStacked
                 {
-                    if dataProvider.isHighlightFullBarEnabled
+                    if dataProvider.isHighlightFullBarEnabled || high.stackIndex < 0
                     {
                         y1 = e.positiveSum
                         y2 = -e.negativeSum
                     }
                     else
                     {
-                        let range = e.ranges?[high.stackIndex]
+                        let range = e.ranges.flatMap { $0.indices.contains(high.stackIndex) ? $0[high.stackIndex] : nil }
                         
                         y1 = range?.from ?? 0.0
                         y2 = range?.to ?? 0.0
