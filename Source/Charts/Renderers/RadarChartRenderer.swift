@@ -14,16 +14,6 @@ import CoreGraphics
 
 open class RadarChartRenderer: LineRadarRenderer
 {
-    private lazy var accessibilityXLabels: [String] = {
-        guard let chart = chart else { return [] }
-        guard let formatter = chart.xAxis.valueFormatter else { return [] }
-
-        let maxEntryCount = chart.data?.maxEntryCountSet?.entryCount ?? 0
-        return stride(from: 0, to: maxEntryCount, by: 1).map {
-            formatter.stringForValue(Double($0), axis: chart.xAxis)
-        }
-    }()
-
     @objc open weak var chart: RadarChartView?
 
     @objc public init(chart: RadarChartView, animator: Animator, viewPortHandler: ViewPortHandler)
@@ -89,8 +79,13 @@ open class RadarChartRenderer: LineRadarRenderer
         // Make a tuple of (xLabels, value, originalIndex) then sort it
         // This is done, so that the labels are narrated in decreasing order of their corresponding value
         // Otherwise, there is no non-visual logic to the data presented
-        let accessibilityEntryValues =  Array(0 ..< entryCount).map { (dataSet.entryForIndex($0)?.y ?? 0, $0) }
-        let accessibilityAxisLabelValueTuples = zip(accessibilityXLabels, accessibilityEntryValues).map { ($0, $1.0, $1.1) }.sorted { $0.1 > $1.1 }
+        let xAxis = chart.xAxis
+        let xAxisFormatter = xAxis.valueFormatter
+        let accessibilityAxisLabelValueTuples: [(String, Double, Int)] = (0 ..< entryCount).map {
+            let label = xAxisFormatter?.stringForValue(Double($0), axis: xAxis) ?? ""
+            let value = dataSet.entryForIndex($0)?.y ?? 0
+            return (label, value, $0)
+        }.sorted { $0.1 > $1.1 }
         let accessibilityDataSetDescription: String = description + ". \(entryCount) \(prefix + (entryCount == 1 ? "" : "s")). "
         let accessibilityFrameWidth: CGFloat = 22.0 // To allow a tap target of 44x44
 
